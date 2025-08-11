@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Beach Clean-Up App</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  /* iPhone-like frame styling */
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    background: #f0f1f3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  #iphone-frame {
+    width: 375px;
+    height: 812px;
+    background: white;
+    border-radius: 60px;
+    box-shadow: 0 40px 60px rgba(0,0,0,0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  /* notch */
+  #notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin-left: -90px;
+    width: 180px;
+    height: 30px;
+    background: #111;
+    border-bottom-left-radius: 30px;
+    border-bottom-right-radius: 30px;
+    z-index: 10;
+  }
+  #notch::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 48%;
+    width: 10px;
+    height: 10px;
+    background: #222;
+    border-radius: 50%;
+  }
+  header {
+    padding-top: 42px; /* below notch */
+  }
+  main {
+    flex-grow: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Bottom Bar fixed */
+  nav {
+    height: 60px;
+    border-top: 1px solid #ddd;
+    background: #fafafa;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 12px;
+    color: #555;
+  }
+  nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: none;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    color: #555;
+  }
+  nav button.active {
+    color: #2563eb;
+  }
+  nav button svg {
+    width: 20px;
+    height: 20px;
+    margin-bottom: 2px;
+    fill: currentColor;
+  }
+  /* Scrollbar with small track for iOS style */
+  main::-webkit-scrollbar {
+    width: 4px;
+  }
+  main::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  main::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.1);
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="iphone-frame" role="application" aria-label="Beach Clean-Up iPhone Application">
+  <div id="notch" aria-hidden="true"></div>
+  
+  <main id="app-content" tabindex="0">
+    <!-- default Home screen loaded by JS -->
+  </main>
+
+  <nav role="navigation" aria-label="Main Navigation">
+    <button id="nav-home" aria-current="page" title="Home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      Home
+    </button>
+    <button id="nav-points" title="Points" aria-label="Points">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C13.66 2 15 3.34 15 5c0 .16-.03.31-.07.46l3.86 3.86-1.41 1.41-3.86-3.86c-.15.04-.3.07-.46.07-1.66 0-3-1.34-3-3s1.34-3 3-3zm-.5 9h1v8h-1v-8zm0 11h1v-2h-1v2z"/></svg>
+      Points
+    </button>
+    <button id="nav-rewards" title="Rewards" aria-label="Rewards">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2z"/></svg>
+      Rewards
+    </button>
+    <button id="nav-events" title="Events" aria-label="Events">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z"/></svg>
+      Events
+    </button>
+    <button id="nav-profile" title="Profile" aria-label="Profile">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-3.31 0-6 2.69-6 6v2h12v-2c0-3.31-2.69-6-6-6z"/></svg>
+      Profile
+    </button>
+  </nav>
+</div>
+
+<script>
+// Data for the app content
+const data = {
+  home: `
+    <section aria-label="Beach Clean-Up Home">
+      <article class="p-6">
+        <header class="flex justify-between items-center mb-4">
+          <div>
+            <h1 class="text-3xl font-bold text-slate-900">Beach Clean-Up</h1>
+            <p class="text-blue-600 text-lg">Alexandria</p>
+          </div>
+          <div aria-hidden="true" class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center">
+            <svg class="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11v6m-8-6v6m4-14v4m1 0h-2m7 0h-6m7 14h-8"/>
+              <circle cx="12" cy="12" r="10" stroke="none" fill="#3b82f6" fill-opacity=".2"/>
+            </svg>
+          </div>
+        </header>
+        <div class="mb-6">
+          <h2 class="font-semibold text-xl mb-2">Join the Cleanup</h2>
+          <button id="startCleanup" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Get started</button>
+        </div>
+        <section class="mb-6" aria-labelledby="rewardsTitle">
+          <h3 id="rewardsTitle" class="text-lg font-semibold mb-2">Rewards</h3>
+          <div class="flex items-center bg-slate-100 rounded-lg p-4 cursor-pointer" role="button" tabindex="0" aria-describedby="pointsDesc" id="rewardPoints">
+            <div class="flex items-center justify-center w-10 h-10 bg-yellow-300 rounded-full" aria-hidden="true">
+              <svg class="w-6 h-6 text-yellow-800" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.39 6.98h7.33l-5.93 4.3 2.3 7.15-6.09-4.45-6.09 4.45 2.3-7.15-5.93-4.3h7.33z"/></svg>
+            </div>
+            <div class="ml-4 text-slate-900 font-semibold">100 points</div>
+            <div id="pointsDesc" class="sr-only">You've earned 100 points</div>
+            <svg class="ml-auto w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </div>
+        </section>
+        <section aria-labelledby="recentActivityTitle">
+          <h3 id="recentActivityTitle" class="text-lg font-semibold mb-2">Recent Activity</h3>
+          <div class="flex items-center">
+            <div class="flex items-center justify-center w-8 h-8 bg-blue-500 rounded-full" aria-hidden="true">
+              <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L4 12h5v7h6v-7h5l-8-10z"/>
+              </svg>
+            </div>
+            <p class="ml-3 text-slate-900">5.5 kg of trash collected</p>
+            <div class="ml-2 w-5 h-5 rounded-full bg-yellow-400 flex items-center justify-center" aria-label="verified recent activity" title="verified">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+          </div>
+        </section>
+      </article>
+    </section>
+  `,
+  points: `
+    <section aria-label="Points leaderboard and earning">
+      <header class="flex items-center p-6 border-b border-gray-200">
+        <button id="backPoints" aria-label="Back" class="mr-4 px-1 py-1 rounded hover:bg-gray-100">
+          <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="text-2xl font-bold text-slate-900 flex-grow text-center">Points</h1>
+        <div style="width: 28px;"></div>
+      </header>
+      <article class="p-6">
+        <div class="flex flex-col items-center mb-6">
+          <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/6b43af03-8f45-4d2d-be8d-bdb31651d619.png" alt="Profile avatar cartoon woman with long brown hair" class="rounded-full mb-2" onerror="this.style.display='none'"/>
+          <h2 class="text-xl font-semibold text-slate-900">Sophia</h2>
+          <p class="text-gray-500">1,250 points</p>
+        </div>
+        <section aria-label="Leaderboard" class="mb-6">
+          <h3 class="font-semibold text-lg mb-3">Leaderboard</h3>
+          <ul role="list" class="space-y-4">
+            <li class="flex items-center space-x-3">
+              <img src="images/boy-cartoon-character-cute-funny-illustration-eps-10-free-vector.jpg" alt="Avatar cartoon man Liam with blond hair" class="rounded-full flex-shrink-0" onerror="this.style.display='none'"/>
+              <div>
+                <p class="text-slate-900 font-semibold">Liam</p>
+                <p class="text-gray-400 text-sm">1,500 points</p>
+              </div>
+            </li>
+            <li class="flex items-center space-x-3">
+              <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/aa7f4cb2-eadd-4f6b-b213-7eba4af9b216.png" alt="Avatar cartoon woman Olivia with black hair" class="rounded-full flex-shrink-0" onerror="this.style.display='none'"/>
+              <div>
+                <p class="text-slate-900 font-semibold">Olivia</p>
+                <p class="text-gray-400 text-sm">1,400 points</p>
+              </div>
+            </li>
+            <li class="flex items-center space-x-3">
+              <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/00e8faaa-fcc4-4f33-a407-99b1c8f44a5b.png" alt="Avatar cartoon man Noah with beard and dark hair" class="rounded-full flex-shrink-0" onerror="this.style.display='none'"/>
+              <div>
+                <p class="text-slate-900 font-semibold">Noah</p>
+                <p class="text-gray-400 text-sm">1,300 points</p>
+              </div>
+            </li>
+            <li class="flex items-center space-x-3">
+              <img src="images/Cartoon-character-hand-model-standing-toys-the-boys-fictional-character_521939_wh1200.png" alt="Avatar cartoon woman Sophia with brown hair" class="rounded-full flex-shrink-0" onerror="this.style.display='none'"/>
+              <div>
+                <p class="text-slate-900 font-semibold">Sophia</p>
+                <p class="text-gray-400 text-sm">1,250 points</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h3 class="font-semibold text-lg mb-3">Earn More Points</h3>
+          <ul class="space-y-4">
+            <li class="flex items-center p-4 bg-gray-100 rounded-lg cursor-pointer">
+              <svg class="w-6 h-6 text-gray-600 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11v6m-8-6v6m4-14v4m1 0h-2m7 0h-6m7 14h-8"/>
+              </svg>
+              <div>
+                <p class="font-semibold text-gray-900">Join a Beach Cleanup</p>
+                <p class="text-gray-500 text-sm">100 points</p>
+              </div>
+            </li>
+            <li class="flex items-center p-4 bg-gray-100 rounded-lg cursor-pointer">
+              <svg class="w-6 h-6 text-gray-600 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79a9 9 0 01-15.16 0"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <div>
+                <p class="font-semibold text-gray-900">Recycle Plastic Bottles</p>
+                <p class="text-gray-500 text-sm">50 points</p>
+              </div>
+            </li>
+            <li class="flex items-center p-4 bg-gray-100 rounded-lg cursor-pointer">
+              <svg class="w-6 h-6 text-gray-600 mr-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A2 2 0 0017 6H7a2 2 0 00-2 2v9a2 2 0 002 2h10a2 2 0 002-2v-6"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2 12l4-4m0 0l4 4m-4-4v12"/>
+              </svg>
+              <div>
+                <p class="font-semibold text-gray-900">Share a Cleanup Photo</p>
+                <p class="text-gray-500 text-sm">25 points</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </article>
+    </section>
+  `,
+  rewards: `
+    <section aria-label="Available rewards">
+      <header class="flex items-center p-6 border-b border-gray-200">
+        <button id="backRewards" aria-label="Back" class="mr-4 px-1 py-1 rounded hover:bg-gray-100">
+          <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="text-2xl font-bold text-slate-900 flex-grow text-center">Rewards</h1>
+        <div style="width: 28px;"></div>
+      </header>
+      <article class="p-6">
+        <div class="mb-4 flex gap-4 overflow-x-auto no-scrollbar" aria-label="Filter rewards">
+          <button class="bg-gray-200 rounded-full px-3 py-1 text-sm cursor-pointer">All ▾</button>
+          <button class="bg-gray-200 rounded-full px-3 py-1 text-sm cursor-pointer">Under 5000 Points ▾</button>
+          <button class="bg-gray-200 rounded-full px-3 py-1 text-sm cursor-pointer">Over 5000 Points ▾</button>
+        </div>
+        <ul role="list" class="space-y-6">
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-gray-600">1000 points</p>
+              <h2 class="text-lg font-semibold text-slate-900">Eco-Friendly Water Bottle</h2>
+              <p class="text-gray-500 text-sm">Stay hydrated and reduce plastic waste with this reusable water bottle.</p>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/764148cc-bbef-42e3-b987-0f9d882c72ce.png" alt="Reusable eco-friendly water bottle in pastel green color on light background" class="rounded-lg shadow-md object-cover w-28 h-20 flex-shrink-0" onerror="this.style.display='none'"/>
+          </li>
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-gray-600">2500 points</p>
+              <h2 class="text-lg font-semibold text-slate-900">Beach Cleanup Kit</h2>
+              <p class="text-gray-500 text-sm">Get everything you need for a successful beach cleanup, including gloves, bags, and a reusable bucket.</p>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/70156903-a285-4653-858c-7ce43ccee56e.png" alt="Beach cleanup kit with gloves, bags, and bucket on sand" class="rounded-lg shadow-md object-cover w-28 h-20 flex-shrink-0" onerror="this.style.display='none'"/>
+          </li>
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-gray-600">5000 points</p>
+              <h2 class="text-lg font-semibold text-slate-900">Sustainable Sunglasses</h2>
+              <p class="text-gray-500 text-sm">Protect your eyes in style with these sunglasses made from recycled materials.</p>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/7902c9ff-3ee8-4bef-b143-abf697d40d52.png" alt="Black sustainable sunglasses made from recycled materials on white background" class="rounded-lg shadow-md object-cover w-28 h-20 flex-shrink-0" onerror="this.style.display='none'"/>
+          </li>
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-gray-600">10000 points</p>
+              <h2 class="text-lg font-semibold text-slate-900">Weekend Getaway</h2>
+              <p class="text-gray-500 text-sm">Enjoy a relaxing weekend at a sustainable resort, courtesy of your cleanup efforts.</p>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/5353cbc6-1ccd-484e-b909-e498377ba5aa.png" alt="Scenic view of a tropical sustainable resort with palm trees and blue skies" class="rounded-lg shadow-md object-cover w-28 h-20 flex-shrink-0" onerror="this.style.display='none'"/>
+          </li>
+        </ul>
+      </article>
+    </section>
+  `,
+  events: `
+    <section aria-label="Alexandria Events">
+      <header class="flex items-center p-6 border-b border-gray-200">
+        <button id="backEvents" aria-label="Back" class="mr-4 px-1 py-1 rounded hover:bg-gray-100">
+          <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <h1 class="text-2xl font-bold text-slate-900 flex-grow text-center">Alexandria Events</h1>
+        <div style="width: 28px;"></div>
+      </header>
+      <article class="p-6">
+        <form class="mb-4 flex gap-3" role="search" aria-label="Search events">
+          <input type="search" id="searchEvents" name="searchEvents" placeholder="Search events" aria-label="Search events" class="flex-grow bg-gray-100 rounded-lg py-2 px-4 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <select aria-label="Filter by date" class="bg-gray-100 rounded-lg px-2 py-2">
+            <option>Date</option>
+            <option>Today</option>
+            <option>This Week</option>
+            <option>This Month</option>
+          </select>
+          <select aria-label="Filter by location" class="bg-gray-100 rounded-lg px-2 py-2">
+            <option>Location</option>
+            <option>Stanley Beach</option>
+            <option>Montazah Beach</option>
+            <option>Mamoura Beach</option>
+          </select>
+        </form>
+        <div class="mb-6">
+          <img src="images/h2ua3idtrwuka0bokaxlug_thumb_e64c.jpg" alt="Map of Alexandria showing areas Stanley Beach, Montazah Beach, Mamoura Beach and locations for cleanup events" class="rounded-lg w-full h-32 object-cover shadow-md" onerror="this.style.display='none'"/>
+        </div>
+        <ul role="list" class="space-y-6">
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-blue-700">Beach Cleanup</p>
+              <h2 class="text-lg font-semibold text-slate-900">Stanley Beach</h2>
+              <p class="text-gray-500 text-sm mb-3">Join us for a cleanup at Stanley Beach. Gloves and bags provided.</p>
+              <button class="px-4 py-2 bg-gray-200 rounded-full text-sm font-semibold hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400" aria-label="Sign up for Stanley Beach Cleanup">Sign Up</button>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/0151b7b7-b04e-4d0c-8188-a1754e7c32a2.png" alt="Blue trash bag on sandy Stanley Beach for cleanup event" class="rounded-lg shadow-md object-cover w-20 h-20 flex-shrink-0" onerror="this.style.display='none'" />
+          </li>
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-blue-700">Beach Cleanup</p>
+              <h2 class="text-lg font-semibold text-slate-900">Montazah Beach</h2>
+              <p class="text-gray-500 text-sm mb-3">Help us keep Montazah Beach pristine. All ages welcome.</p>
+              <button class="px-4 py-2 bg-gray-200 rounded-full text-sm font-semibold hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400" aria-label="Sign up for Montazah Beach Cleanup">Sign Up</button>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/3a5dcd0b-3fe5-4b3f-b7cb-3b14df075c1a.png" alt="Blue trash bag on Montazah Beach near shoreline" class="rounded-lg shadow-md object-cover w-20 h-20 flex-shrink-0" onerror="this.style.display='none'" />
+          </li>
+          <li class="flex items-center gap-4">
+            <div class="flex-grow">
+              <p class="text-sm font-semibold text-blue-700">Beach Cleanup</p>
+              <h2 class="text-lg font-semibold text-slate-900">Mamoura Beach</h2>
+              <p class="text-gray-500 text-sm mb-3">Join our cleanup at Mamoura Beach. Refreshments will be served.</p>
+              <button class="px-4 py-2 bg-gray-200 rounded-full text-sm font-semibold hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400" aria-label="Sign up for Mamoura Beach Cleanup">Sign Up</button>
+            </div>
+            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/ada353f9-a217-4551-b136-5d4a8ccc194d.png" alt="Blue trash bag on sandy Mamoura Beach cleanup event" class="rounded-lg shadow-md object-cover w-20 h-20 flex-shrink-0" onerror="this.style.display='none'" />
+          </li>
+        </ul>
+      </article>
+    </section>
+  `,
+  profile: `
+    <section aria-label="User profile">
+      <header class="flex items-center p-6 border-b border-gray-200">
+        <h1 class="text-2xl font-bold text-slate-900 flex-grow text-center">Profile</h1>
+      </header>
+      <article class="p-6 text-center">
+        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/bc6e6cea-4e01-47e6-bdad-94b4bf589934.png" alt="User profile avatar silhouette in blue circle" class="mx-auto mb-4 rounded-full shadow-lg" onerror="this.style.display='none'"/>
+        <h2 class="text-xl font-semibold text-slate-900 mb-2">Welcome, User!</h2>
+        <p class="text-gray-600 mb-6">Track your cleanup efforts, points, and rewards here.</p>
+        <button class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Edit Profile</button>
+      </article>
+    </section>
+  `
+};
+
+// Navigation buttons and main app content area references
+const navButtons = {
+  home: document.getElementById('nav-home'),
+  points: document.getElementById('nav-points'),
+  rewards: document.getElementById('nav-rewards'),
+  events: document.getElementById('nav-events'),
+  profile: document.getElementById('nav-profile'),
+};
+const appContent = document.getElementById('app-content');
+
+function setActiveTab(tab) {
+  // update main content
+  appContent.innerHTML = data[tab];
+  
+  // set active aria-current and class
+  Object.entries(navButtons).forEach(([key, btn]) => {
+    if (key === tab) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.classList.remove('active');
+      btn.removeAttribute('aria-current');
+    }
+  });
+  
+  // Set focus on the main content container for accessibility
+  appContent.focus();
+
+  // Add back button handlers inside screens if any
+  if(tab === 'points') {
+    const backBtn = document.getElementById('backPoints');
+    if(backBtn) backBtn.addEventListener('click', () => setActiveTab('home'));
+  }
+  if(tab === 'rewards') {
+    const backBtn = document.getElementById('backRewards');
+    if(backBtn) backBtn.addEventListener('click', () => setActiveTab('home'));
+  }
+  if(tab === 'events') {
+    const backBtn = document.getElementById('backEvents');
+    if(backBtn) backBtn.addEventListener('click', () => setActiveTab('home'));
+  }
+  // Add Get Started button handler to redirect to points screen
+  if(tab === 'home') {
+    const getStartedBtn = document.getElementById('startCleanup');
+    if(getStartedBtn) getStartedBtn.addEventListener('click', () => setActiveTab('points'));
+  }
+}
+
+// Attach main nav button handlers
+Object.entries(navButtons).forEach(([key, btn]) => {
+  btn.addEventListener('click', () => setActiveTab(key));
+});
+
+// Load home on initial load
+setActiveTab('home');
+</script>
+
+</body>
+</html>
+
